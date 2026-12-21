@@ -1,0 +1,55 @@
+# 🧊 MELT ME! 3D — Unity URP Android Project
+
+A modular, playable **Unity 6 (URP) Android** project featuring crystal-clear ice shaders, dynamic melting physics, one-finger touch sliding, pooled wet water trails, narrow-gap shrinking mechanics, heat zones, frost pickups, checkpoints, adaptive 60 FPS quality scaling, and a one-click kitchen level builder.
+
+> **Note:** This project was generated inside an Android environment without the Unity Editor binary installed, so it has not been compiled into an `.apk` yet. Open the folder in **Unity 6 (6000.0.32f1 or newer)** with **Android Build Support** and **Universal Render Pipeline (URP)** to build and test on device.
+
+## Quick Start (Unity Editor)
+
+1. Open **Unity Hub** → **Add project from disk** → select this `MeltMe3D` folder.
+2. When prompted, confirm **Unity 6 LTS** (URP 17.x) and let packages resolve.
+3. In **URP Asset** settings (`Project Settings → Graphics → URP Asset`):
+   - Enable **Opaque Texture** (required for real-time screen-space ice refraction in `MeltMe/HyperIceURP`).
+   - Enable **Soft Shadows** and set **Depth Texture** on.
+4. Click the top menu bar:
+   **`MELT ME! → Build Playable Kitchen Level`**
+   This creates and saves `Assets/Scenes/Level01_Kitchen.unity` with the countertop track, lighting, hyperrealistic ice cube, wet-trail pool, stove burner heat zones, sunlight patch, frost pickups, coins, moving hazard, cold-pad checkpoint, narrow gap gate, freezer finish line, managers, and full UI Canvas.
+5. Press **Play** (use mouse drag or **WASD / Arrow keys** in the Editor; one-finger drag on Android).
+
+## Android Build Settings
+
+- **Platform:** Android (ARM64, IL2CPP)
+- **Graphics API:** OpenGLES3 / Vulkan
+- **Target Frame Rate:** 60 FPS (managed automatically by `AdaptiveQualityManager`)
+- **Orientation:** Portrait (UI reference resolution `1080×1920`)
+
+## Project Structure
+
+- `Assets/Shaders/`
+  - `HyperIceURP.shader` — Refraction distortion, Fresnel rim, Beer-Lambert absorption, procedural parallax internal bubbles, condensation ripples, heat warning glow, frost coverage, and subtle vertex melt rounding.
+  - `WetTrailURP.shader` — Glossy fading water puddles with meniscus specular highlight.
+- `Assets/Scripts/Core/`
+  - `GameManager.cs` — Game state machine, checkpoints, rewards, victory/gameover flow.
+  - `SaveSystem.cs` — JSON `PlayerPrefs` save data (coins, skins, unlocked levels, best times, quality tier, daily challenge).
+  - `AdaptiveQualityManager.cs` — Runtime FPS sampling with automatic Low/Balanced/Ultra60 scaling.
+  - `AudioManager.cs` — Procedural fallback SFX + looping slide & heat sizzle hooks.
+- `Assets/Scripts/Player/`
+  - `IceCubeController.cs` — One-finger drag touch controls + Editor mouse/WASD, physics sliding, momentum, haptics.
+  - `IceMeltSystem.cs` — Dynamic shrinking, heat multipliers, sunlight raycast check, wet trail spawning, frost restore, particle hooks.
+  - `CinematicCamera.cs` — Smooth velocity look-ahead follow camera, impact shake, menu/victory orbit.
+- `Assets/Scripts/Environment/`
+  - `HeatZone.cs`, `FrostPickup.cs`, `CoinPickup.cs`, `NarrowGapGate.cs`, `HazardObstacle.cs`, `CheckpointZone.cs`, `FreezerFinishZone.cs`, `WetTrailPool.cs`
+- `Assets/Scripts/UI/`
+  - `UIManager.cs`, `SkinData.cs` (5 unlockable skins)
+- `Assets/Scripts/Monetization/`
+  - `MonetizationHooks.cs` (Google AdMob & Play Billing integration points)
+- `Assets/Scripts/Editor/`
+  - `KitchenLevelBuilder.cs` (one-click scene generator)
+
+## Roadmap for Levels 2–5
+
+1. **Level 1 (Built):** Kitchen Countertop (stove burners, sunlight patch, sliding hot pan, narrow gap, freezer).
+2. **Level 2:** Dining Table (hot soup bowls, coffee steam, napkin ramps).
+3. **Level 3:** Bathroom (steaming puddles, wet slick floors, hairdryer heat blasts).
+4. **Level 4:** Sun-Heated Car Interior (sunbeam timing, dashboard slopes, AC cold vents).
+5. **Level 5:** Restaurant Kitchen (open flames, steam vents, fast sliding pans, multi-gate finale).
