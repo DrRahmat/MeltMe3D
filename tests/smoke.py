@@ -23,7 +23,7 @@ try:
  with sync_playwright() as pw:
   browser=pw.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH'), args=['--no-sandbox','--enable-unsafe-swiftshader','--use-angle=swiftshader','--disable-dev-shm-usage'])
   for label, viewport, path in [('desktop',{'width':1000,'height':750},'/web-playable/'),('mobile',{'width':360,'height':640},'/android-apk/assets/')]:
-   context=browser.new_context(viewport=viewport, reduced_motion='reduce', is_mobile=label=='mobile', has_touch=label=='mobile')
+   context=browser.new_context(viewport=viewport, reduced_motion='reduce' if label=='mobile' else 'no-preference', is_mobile=label=='mobile', has_touch=label=='mobile')
    context.add_init_script('localStorage.setItem("MELT_ME_3D_WEB_V1",JSON.stringify({totalCoins:100, unlockedLevel:2, gfxMode:0, selectedSkin:"crystal",ownedSkins:["crystal"]}));')
    page=context.new_page()
    errors=[]
@@ -33,6 +33,8 @@ try:
    page.wait_for_function('document.querySelector("canvas") && !document.getElementById("menuOverlay").inert')
    page.wait_for_timeout(500)
    page.screenshot(path=str(out/f'{label}-menu.png'))
+   assert page.locator('#nextRoute').text_content()=='Dining Table'
+   assert 'PAR 40s' in page.locator('#nextRouteMeta').text_content()
    assert page.locator('#hud').get_attribute('aria-hidden')=='true'
    assert page.locator('#btnPlay').inner_text()=='PLAY LEVEL 2'
    page.locator('#btnSkin').click()
@@ -43,7 +45,9 @@ try:
    saved=page.evaluate(f'JSON.parse(localStorage.getItem("{key}"))')
    assert saved['totalCoins']==20 and saved['selectedSkin']=='glacier' and 'glacier' in saved['ownedSkins']
    assert page.get_by_role('button',name='Glacier Equipped').is_disabled()
-   page.locator('#btnCloseSkins').click()
+   assert page.locator('#skinPreviewName').text_content()=='Glacier'
+   assert page.evaluate('window.meltBack()') is True
+   assert page.locator('#menuOverlay').get_attribute('aria-hidden')=='false'
    page.locator('#btnLevels').click()
    assert page.locator('#levelList button').count()==5
    assert page.locator('#levelList button:disabled').count()==3
@@ -63,17 +67,24 @@ try:
    timer=page.locator('#hudTime').inner_text()
    page.wait_for_timeout(300)
    assert page.locator('#hudTime').inner_text()==timer
-   assert page.locator('#btnMotion').inner_text()=='MOTION: REDUCED'
+   initial_motion='MOTION: REDUCED' if label=='mobile' else 'MOTION: FULL'
+   assert page.locator('#btnMotion').inner_text()==initial_motion
    page.locator('#btnMotion').click()
-   assert page.locator('#btnMotion').inner_text()=='MOTION: FULL'
+   assert page.locator('#btnMotion').inner_text()!=initial_motion
+   assert page.evaluate("document.documentElement.classList.contains('reduce-motion')")
+   if label=='mobile': assert 'Device preference' in page.locator('#motionNote').text_content()
    page.locator('#btnMotion').click()
    page.screenshot(path=str(out/f'{label}-pause.png'))
    page.locator('#btnRestartPause').click()
+   page.evaluate("window.dispatchEvent(new Event('melt-native-pause'))")
+   assert page.locator('#pauseOverlay').get_attribute('aria-hidden')=='false'
+   assert page.evaluate('window.meltBack()') is True
+   assert page.locator('#hud').get_attribute('aria-hidden')=='false'
    assert int(page.locator('#iceNum').inner_text().rstrip('%'))>=98
    page.locator('#btnPause').click();page.locator('#btnMenuPause').click()
    assert page.locator('#menuOverlay').get_attribute('aria-hidden')=='false'
    assert not errors, errors
-   reports.append({'target':label,'entry':path,'errors':errors,'skinUnlock':True,'levelLocks':True,'inputProgress':True,'pauseTimer':True,'restart':True,'safeAreaWidth':page.evaluate('document.documentElement.scrollWidth===innerWidth')})
+   reports.append({'target':label,'entry':path,'errors':errors,'skinUnlock':True,'levelLocks':True,'inputProgress':True,'pauseTimer':True,'restart':True,'safeAreaWidth':page.evaluate('document.documentElement.scrollWidth===innerWidth'),'routePreview':True,'skinPreview':True,'nativeBackAndSuspendJS':True,'systemReducedMotion':True})
    context.close()
   browser.close()
 finally:

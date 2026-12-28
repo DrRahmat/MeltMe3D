@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.meltme.game3d"
-    android:versionCode="2"
-    android:versionName="2.0.0">
+    android:versionCode="4"
+    android:versionName="2.2.0">
 
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="35" />
     <uses-permission android:name="android.permission.VIBRATE" />
@@ -12,7 +12,9 @@
         android:icon="@mipmap/ic_launcher"
         android:hardwareAccelerated="true"
         android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen"
-        android:allowBackup="true">
+        android:allowBackup="true"
+        android:usesCleartextTraffic="false"
+        android:enableOnBackInvokedCallback="false">
 
         <activity
             android:name=".MainActivity"

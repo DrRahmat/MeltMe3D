@@ -71,3 +71,15 @@ python tests/smoke.py . /tmp/melt-screens
 ```
 
 The first command sequence runs the simulated-renderer logic regression test with real Three.js scene math. The second runs offline Chromium end-to-end UI checks across both web and bundled Android HTML entries; it does not emulate Android's native WebView or Unity. A native device build and visual/performance playtest are still required before store submission. No CI, deployment or monetization configuration changed.
+
+## Final Frostglass release candidate (2.2.0)
+
+- Glacial badge, next-expedition briefing, clearer compact HUD, premium restrained screen transitions and locker preview with earned-coin feedback. The original Frostglass progression and gameplay remain intact.
+- Rounded 3D ice geometry with bevel normals; low graphics disables expensive screen-space transmission and limits cosmetic particles. Static reduced-motion/menu and paused views avoid redundant renders, while playing keeps full animation-frame simulation. Device-wide reduced-motion preferences remain effective even if the app toggle is set to Full.
+- HUD writes update only when displayed values change, storage failures are communicated, personal bests are highlighted, and WebGL loss pauses play until context recovery. Native Back and suspend events route into game state; the offline wrapper rejects non-local URLs and unbundled paths.
+- Android candidate keeps `com.meltme.game3d`, `MELT ME! 3D`, minSdk 24 and targetSdk 35; versionCode 4 / versionName 2.2.0 supersedes the verified original 2.0.0/code2 and previous debug candidate 2.1.0-debug/code3. The web/Android wrapper and Unity project are distinct; Unity source remains uncompiled.
+- Existing release-signer identity must be verified against the installed/store APK before signing an update. This source pass neither contains nor creates production keys, passwords, signed outputs or published releases. Do not create a replacement key and claim it matches. The final package remains an update candidate until release signing and real Android-device QA pass.
+
+### Final local QA
+
+Run `node tests/logic.mjs`, then `CHROMIUM_PATH=/path/to/chromium python tests/smoke.py . /tmp/melt-screens` and `AXE_PATH=/path/to/axe.min.js CHROMIUM_PATH=/path/to/chromium python tests/accessibility.py . /tmp/melt-accessibility`. Tests use the locally served real web entry or Android-bundled HTML; no outside requests. Browser results do not prove native WebView rendering, hardware touch, packaging, certificate identity, or a store-ready release. The axe scan covers selected WCAG A/AA automated rules on four screens; manual contrast, motor and screen-reader testing is still needed.

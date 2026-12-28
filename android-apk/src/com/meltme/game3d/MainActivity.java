@@ -6,6 +6,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
 import android.view.WindowManager;
+import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -41,13 +42,22 @@ public class MainActivity extends Activity {
         s.setLoadWithOverviewMode(true);
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
+        s.setAllowFileAccessFromFileURLs(false);
+        s.setAllowUniversalAccessFromFileURLs(false);
+        s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
 
         webView.setWebChromeClient(new WebChromeClient());
         webView.setWebViewClient(new WebViewClient() {
             @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                // The playable has no external navigation. Fail closed for untrusted URIs.
+                return !isLocalAssetOrigin(request.getUrl());
+            }
+
+            @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
-                if (VIRTUAL_HOST.equals(uri.getHost())) {
+                if (isLocalAssetOrigin(uri) && "GET".equalsIgnoreCase(request.getMethod())) {
                     String path = uri.getPath();
                     if (path == null || path.equals("/") || path.isEmpty()) {
                         path = "/index.html";
@@ -55,7 +65,7 @@ public class MainActivity extends Activity {
                     String assetPath = path.startsWith("/") ? path.substring(1) : path;
                     return serveAsset(assetPath);
                 }
-                return super.shouldInterceptRequest(view, request);
+                return new WebResourceResponse("text/plain", "UTF-8", 403, "Forbidden", null, null);
             }
         });
 
@@ -63,7 +73,17 @@ public class MainActivity extends Activity {
         webView.loadUrl("https://" + VIRTUAL_HOST + "/index.html");
     }
 
+    private static boolean isLocalAssetOrigin(Uri uri) {
+        return uri != null && "https".equalsIgnoreCase(uri.getScheme())
+                && VIRTUAL_HOST.equals(uri.getHost()) && uri.getPort() == -1
+                && uri.getUserInfo() == null;
+    }
+
     private WebResourceResponse serveAsset(String assetPath) {
+        // There are exactly two bundled game assets; reject traversal/other paths.
+        if (!"index.html".equals(assetPath) && !"three.module.js".equals(assetPath)) {
+            return new WebResourceResponse("text/plain", "UTF-8", 404, "Not Found", null, null);
+        }
         try {
             AssetManager am = getAssets();
             InputStream is = am.open(assetPath);
@@ -105,12 +125,29 @@ public class MainActivity extends Activity {
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
         if (hasFocus) enableImmersiveMode();
+        else pauseGame();
+    }
+
+    private void pauseGame() {
+        if (webView != null) webView.evaluateJavascript("window.dispatchEvent(new Event('melt-native-pause'));", null);
     }
 
     @Override
     protected void onPause() {
-        super.onPause();
+        pauseGame();
         if (webView != null) webView.onPause();
+        super.onPause();
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (webView == null) { super.onBackPressed(); return; }
+        webView.evaluateJavascript("typeof window.meltBack === 'function' && window.meltBack()", new ValueCallback<String>() {
+            @Override
+            public void onReceiveValue(String handled) {
+                if (!"true".equals(handled) && !isFinishing()) finish();
+            }
+        });
     }
 
     @Override
@@ -123,6 +160,10 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         if (webView != null) {
+            webView.stopLoading();
+            if (webView.getParent() instanceof android.view.ViewGroup) {
+                ((android.view.ViewGroup) webView.getParent()).removeView(webView);
+            }
             webView.destroy();
             webView = null;
         }
