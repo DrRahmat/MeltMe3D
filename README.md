@@ -53,3 +53,21 @@ A modular, playable **Unity 6 (URP) Android** project featuring crystal-clear ic
 3. **Level 3:** Bathroom (steaming puddles, wet slick floors, hairdryer heat blasts).
 4. **Level 4:** Sun-Heated Car Interior (sunbeam timing, dashboard slopes, AC cold vents).
 5. **Level 5:** Restaurant Kitchen (open flames, steam vents, fast sliding pans, multi-gate finale).
+
+## Frostglass polish & reliability review
+- The playable WebGL game and Android WebView asset use the same `index.html`. Run the web version with `python -m http.server 8000`, then open `http://localhost:8000/web-playable/`; the Android wrapper continues to load its bundled copy offline.
+- Frostglass HUD labels remaining ice, heat and route progress; route strips improve track readability, UI focus/touch affordances and disabled states are explicit, and the pause screen includes reduced motion. The compact interface scales to portrait screens and keeps the track available for direct drag.
+- Ice Locker shows all skins with explicit earned-coin prices and equips/unlocks selected skins. Insufficient-coin and already-equipped states are clear; there are no paid transactions.
+- The player has one free revive per run in the web build. Repeat deaths/revives and retrying an already discovered secret cannot pay the same coins twice. Pan hits have a cooldown, blowing hazards heat the ice as intended, gates cannot be bypassed through their support pillars, and hazards do not advance while paused.
+- Save migration, input cleanup (including focus loss), WebGL error handling and level/particle resource disposal improve resilience. The Unity source's revive guard and reward accounting are corrected separately; no Unity APK was built here.
+
+### Local tests
+```bash
+npm install --no-save @napi-rs/canvas
+node tests/logic.mjs
+python -m pip install playwright
+python -m playwright install chromium --only-shell
+python tests/smoke.py . /tmp/melt-screens
+```
+
+The first command sequence runs the simulated-renderer logic regression test with real Three.js scene math. The second runs offline Chromium end-to-end UI checks across both web and bundled Android HTML entries; it does not emulate Android's native WebView or Unity. A native device build and visual/performance playtest are still required before store submission. No CI, deployment or monetization configuration changed.

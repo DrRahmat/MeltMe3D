@@ -32,6 +32,7 @@ namespace MeltMe.Core
         public float ElapsedTime { get; private set; }
         public float ParTimeSeconds => parTimeSeconds;
         public int RunCoins { get; private set; }
+        public int LastRewardCoins { get; private set; }
         public bool HasCheckpoint { get; private set; }
 
         public event Action<GameState> OnStateChanged;
@@ -41,6 +42,9 @@ namespace MeltMe.Core
         private Vector3 _checkpointPosition;
         private float _checkpointIceVolume = 1f;
         private bool _usedRevive;
+        private bool _revivePending;
+        private int _bankedRunCoins;
+        private int _runGeneration;
 
         private void Awake()
         {
@@ -94,6 +98,10 @@ namespace MeltMe.Core
             Time.timeScale = 1f;
             ElapsedTime = 0f;
             RunCoins = 0;
+            LastRewardCoins = 0;
+            _bankedRunCoins = 0;
+            _revivePending = false;
+            _runGeneration++;
             HasCheckpoint = false;
             _usedRevive = false;
             _checkpointPosition = spawnPoint != null ? spawnPoint.position : new Vector3(0f, 1.0f, 0f);
@@ -141,17 +149,22 @@ namespace MeltMe.Core
 
         public void ReviveWithRewardedAd()
         {
-            if (_usedRevive)
+            if (_usedRevive || _revivePending || CurrentState != GameState.GameOver)
                 return;
 
+            _revivePending = true;
+            int requestRun = _runGeneration;
             Monetization.MonetizationHooks.ShowRewardedAd("revive_frost", success =>
             {
-                if (!success)
+                if (this == null || requestRun != _runGeneration)
+                    return;
+                _revivePending = false;
+                if (!success || _usedRevive || CurrentState != GameState.GameOver)
                     return;
 
                 _usedRevive = true;
                 Time.timeScale = 1f;
-                Vector3 revivePos = HasCheckpoint ? _checkpointPosition : playerController.transform.position + Vector3.up * 0.4f;
+                Vector3 revivePos = _checkpointPosition;
                 ResetPlayerTo(revivePos, 0.75f);
                 SetState(GameState.Playing);
             });
@@ -190,7 +203,8 @@ namespace MeltMe.Core
             if (ElapsedTime <= parTimeSeconds && remainingIce >= 0.50f) stars++;
             int totalReward = Mathf.RoundToInt((RunCoins + victoryBonusCoins + remainingIce * 40f + stars * 15f) * timeBonusMultiplier);
 
-            SaveSystem.Data.totalCoins += totalReward;
+            LastRewardCoins = Mathf.Max(0, totalReward - _bankedRunCoins);
+            SaveSystem.Data.totalCoins += LastRewardCoins;
             SaveSystem.Data.unlockedLevel = Mathf.Max(SaveSystem.Data.unlockedLevel, levelIndex + 1);
             SaveSystem.SetStars(levelIndex, stars);
             SaveSystem.UnlockAchievement($"clear_l{levelIndex}");
@@ -213,7 +227,9 @@ namespace MeltMe.Core
             if (CurrentState != GameState.Playing)
                 return;
 
-            SaveSystem.Data.totalCoins += RunCoins;
+            LastRewardCoins = Mathf.Max(0, RunCoins - _bankedRunCoins);
+            _bankedRunCoins = RunCoins;
+            SaveSystem.Data.totalCoins += LastRewardCoins;
             SaveSystem.Save();
 
             if (playerController != null)

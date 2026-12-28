@@ -126,7 +126,7 @@ namespace MeltMe.UI
             {
                 float t = GameManager.Instance.ElapsedTime;
                 int icePct = _meltSystem != null ? Mathf.RoundToInt(_meltSystem.CurrentVolume * 100f) : 0;
-                victorySummaryText.text = $"TIME: {t:0.0}s\nICE LEFT: {icePct}%\nCOINS: +{GameManager.Instance.RunCoins}";
+                victorySummaryText.text = $"TIME: {t:0.0}s\nICE LEFT: {icePct}%\nCOINS: +{GameManager.Instance.LastRewardCoins}";
             }
 
             RefreshMetaLabels();

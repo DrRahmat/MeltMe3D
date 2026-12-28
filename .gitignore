@@ -32,3 +32,8 @@ android-apk/build/
 # OS clutter
 .DS_Store
 Thumbs.db
+
+# Local browser test installations
+.test-browsers/
+__pycache__/
+node_modules/
